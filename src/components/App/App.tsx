@@ -16,15 +16,12 @@ function App(): React.ReactElement {
   const [page, setPage] = useState<number>(1);
   const [query, setQuery] = useState<string>("");
 
-  const { data, isLoading, isError, isSuccess } = useQuery({
+  const { data, isLoading, isError, isSuccess, isFetching } = useQuery({
     queryKey: ["movies", query, page],
     queryFn: () => fetchMovies(query, page),
     enabled: query !== "",
     placeholderData: keepPreviousData,
   });
-
-  console.log("data : ", data);
-  console.log("isSuccess : ", isSuccess);
 
   useEffect(() => {
     if (isSuccess && data?.results.length === 0) {
@@ -49,18 +46,13 @@ function App(): React.ReactElement {
     setCurrentMovie(movie);
   };
 
-  const movies = data && data?.results.length > 1 ? data.results : [];
+  const movies = data && data?.results.length > 0 ? data.results : [];
   const totalPages = data?.total_pages ?? 0;
 
   return (
     <div className={s.app}>
-      {isLoading ? (
-        <Loader />
-      ) : !isError ? (
-        <SearchBar onSubmit={handleSubmit} />
-      ) : (
-        <ErrorMessage />
-      )}
+      <SearchBar onSubmit={handleSubmit} />
+      {isLoading || isFetching ? <Loader /> : isError && <ErrorMessage />}
       {movies.length > 0 && (
         <Pagination
           forcePage={page}
