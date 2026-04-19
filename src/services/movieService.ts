@@ -9,8 +9,8 @@ interface Response {
 }
 
 export const fetchMovies = async (
-  query: string | number,
-  page: number | string,
+  query: string,
+  page: number,
 ): Promise<Response | undefined> => {
   try {
     const response = await axios.get<Response>(
@@ -28,6 +28,7 @@ export const fetchMovies = async (
 
     return response.data;
   } catch (error) {
-    console.log(error);
+    console.error(error);
+    throw error;
   }
 };
