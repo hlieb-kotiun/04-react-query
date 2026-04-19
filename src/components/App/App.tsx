@@ -4,46 +4,46 @@ import SearchBar from "../SearchBar/SearchBar";
 import s from "./App.module.css";
 import { fetchMovies } from "../../services/movieService";
 import type { Movie } from "../../types/movie";
-import toast from "react-hot-toast";
 import Loader from "../Loader/Loader";
 import ErrorMessage from "../ErrorMessage/ErrorMessage";
 import MovieModal from "../MovieModal/MovieModal";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import Pagination from "../ReactPaginate/Pagination";
 
 function App(): React.ReactElement {
-  const [movies, setMovie] = useState<Movie[]>([]);
   const [currentMovie, setCurrentMovie] = useState<Movie | null>(null);
-  // const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isError, setIsError] = useState(false);
+  const [page, setPage] = useState<number>(1);
+  const [query, setQuery] = useState<string>("");
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["movies", query, page],
+    queryFn: (options) => {
+      const [, currentQuery, currentPage] = options.queryKey;
+      return fetchMovies(currentQuery, currentPage);
+    },
+    enabled: query !== "",
+    placeholderData: keepPreviousData,
+  });
 
   const onClose = (): void => {
-    // setIsModalOpen(false);
     setCurrentMovie(null);
   };
 
-  const handleSubmit = async (q: string): Promise<void> => {
-    setMovie([]);
-    try {
-      setIsError(false);
-      setIsLoading(true);
-      const res = await fetchMovies(q);
-      if (res?.length === 0) {
-        toast("No movies found for your request.");
-      }
-      setMovie(res as Movie[]);
-    } catch (error) {
-      setIsError(true);
-      setIsLoading(false);
-      console.error(error);
-    } finally {
-      setIsLoading(false);
-    }
+  const handleSubmit = (query: string): void => {
+    setQuery(query);
+    setPage(1);
+  };
+
+  const setNextPage = (nextPage: number) => {
+    setPage(nextPage);
   };
 
   const handleImageClick = (movie: Movie): void => {
     setCurrentMovie(movie);
-    // setIsModalOpen(true);
   };
+
+  const movies = data && data?.results.length > 1 ? data.results : [];
+  const totalPages = data?.total_pages ?? 0;
 
   return (
     <div className={s.app}>
@@ -55,7 +55,10 @@ function App(): React.ReactElement {
         <ErrorMessage />
       )}
       {movies.length > 0 && (
-        <MovieGrid onSelect={handleImageClick} movies={movies || []} />
+        <Pagination page={page} totalPages={totalPages} setPage={setNextPage} />
+      )}
+      {movies.length > 0 && (
+        <MovieGrid onSelect={handleImageClick} movies={movies} />
       )}
       {currentMovie !== null && (
         <MovieModal onClose={onClose} movie={currentMovie} />
